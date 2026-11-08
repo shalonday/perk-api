@@ -141,7 +141,10 @@ describe("analyzeIngest(req,res)", () => {
       objectives: ["Unmatched term"],
     });
     fetchNodesWithEmbeddings.mockResolvedValueOnce([
-      { node: { name: "Canonical skill" }, embedding: [1] },
+      {
+        node: { name: "Canonical skill", uuid: "canonical-skill-uuid" },
+        embedding: [1],
+      },
     ]);
     embedText.mockResolvedValueOnce([1]).mockResolvedValueOnce([0]);
     rankNodesBySimilarity.mockImplementation((nodes, queryEmbedding, limit) =>
@@ -163,8 +166,10 @@ describe("analyzeIngest(req,res)", () => {
     expect(fetchNodesWithEmbeddings).toHaveBeenCalledWith(driver, ["Skill"]);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
-        prerequisites: ["Canonical skill"],
-        objectives: ["Unmatched term"],
+        prerequisites: [
+          { name: "Canonical skill", uuid: "canonical-skill-uuid" },
+        ],
+        objectives: [{ name: "Unmatched term", uuid: null }],
       }),
     );
   });
@@ -519,7 +524,10 @@ describe("canonicalizePrereqsAndObjectives([...prereqs, ...objectives])", () => 
   test("fetches skill embeddings once and preserves terms below the similarity threshold", async () => {
     const driver = {};
     const embeddedSkills = [
-      { node: { name: "Canonical skill" }, embedding: [0.9] },
+      {
+        node: { name: "Canonical skill", uuid: "canonical-skill-uuid" },
+        embedding: [0.9],
+      },
     ];
     fetchNodesWithEmbeddings.mockResolvedValue(embeddedSkills);
     embedText.mockResolvedValueOnce([1]).mockResolvedValueOnce([0]);
@@ -546,8 +554,11 @@ describe("canonicalizePrereqsAndObjectives([...prereqs, ...objectives])", () => 
     expect(fetchNodesWithEmbeddings).toHaveBeenCalledWith(driver, ["Skill"]);
     expect(embedText).toHaveBeenCalledTimes(2);
     expect(canonicalized).toEqual({
-      prerequisites: ["Canonical skill", "Unmatched term"],
-      objectives: ["Canonical skill"],
+      prerequisites: [
+        { name: "Canonical skill", uuid: "canonical-skill-uuid" },
+        { name: "Unmatched term", uuid: null },
+      ],
+      objectives: [{ name: "Canonical skill", uuid: "canonical-skill-uuid" }],
     });
   });
 

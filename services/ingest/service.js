@@ -61,7 +61,7 @@ function extractEducationalContent(content, site, url) {
  *
  * @param {string} term - Skill term to look up.
  * @param {{ node: object, embedding: number[] }[]} embeddedSkills - Candidate skills.
- * @returns {Promise<string | null>} Canonical term when found, otherwise null.
+ * @returns {Promise<{ name: string, uuid: string } | null>} Existing skill when found, otherwise null.
  */
 async function lookupCanonicalPrereqOrObjective(term, embeddedSkills) {
   if (embeddedSkills.length === 0) return null;
@@ -73,7 +73,10 @@ async function lookupCanonicalPrereqOrObjective(term, embeddedSkills) {
     bestMatch &&
     bestMatch.similarity >= CANONICAL_SKILL_SIMILARITY_THRESHOLD
   ) {
-    return bestMatch.node.name;
+    return {
+      name: bestMatch.node.name,
+      uuid: bestMatch.node.uuid,
+    };
   }
 
   return null;
@@ -83,11 +86,11 @@ async function lookupCanonicalPrereqOrObjective(term, embeddedSkills) {
  * Canonicalizes a list of prerequisite and objective terms by looking up each term in the database.
  * For each item in the given prereqs and objectives skill list, conduct fuzzy search on the neo4j database.
  * If there is a result sufficiently similar enough to call a duplicate, consider the item in the db as the canonical version and replace the original item with it.
- * Return the canonicalized list of prerequisites and objectives, including those that were not found in the database.
+ * Return the canonicalized list of prerequisites and objectives with UUIDs for existing skills.
  * @param {string[]} prerequisites - Prerequisite terms.
  * @param {string[]} objectives - Objective terms.
  * @param {object} driver - Neo4j driver.
- * @returns {Promise<{ prerequisites: string[], objectives: string[] }>} Canonicalized terms.
+ * @returns {Promise<{ prerequisites: { name: string, uuid: string | null }[], objectives: { name: string, uuid: string | null }[] }>} Canonicalized skills.
  */
 async function canonicalizePrereqsAndObjectives(
   prerequisites,
@@ -96,23 +99,40 @@ async function canonicalizePrereqsAndObjectives(
 ) {
   const terms = [...new Set([...prerequisites, ...objectives])];
 
-  const embeddedSkills = await fetchNodesWithEmbeddings(driver, ["Skill"]);
+  const existingSkillsWithEmbeddings = await fetchNodesWithEmbeddings(driver, [
+    "Skill",
+  ]);
   // Resolve unique terms concurrently and store each result as [original, canonical-or-null].
   // The map lets both lists reuse those lookups without embedding duplicate terms again.
   const canonicalTerms = new Map(
     await Promise.all(
       terms.map(async (term) => [
         term,
-        await lookupCanonicalPrereqOrObjective(term, embeddedSkills),
+        await lookupCanonicalPrereqOrObjective(
+          term,
+          existingSkillsWithEmbeddings,
+        ),
       ]),
     ),
   );
 
+  console.log("canonicalTerms:", canonicalTerms);
+
   return {
     prerequisites: prerequisites.map(
-      (term) => canonicalTerms.get(term) ?? term,
+      (term) =>
+        canonicalTerms.get(term) ?? {
+          name: term,
+          uuid: null,
+        },
     ),
-    objectives: objectives.map((term) => canonicalTerms.get(term) ?? term),
+    objectives: objectives.map(
+      (term) =>
+        canonicalTerms.get(term) ?? {
+          name: term,
+          uuid: null,
+        },
+    ),
   };
 }
 
