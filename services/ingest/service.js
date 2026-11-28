@@ -61,7 +61,7 @@ function extractEducationalContent(content, site, url) {
  *
  * @param {string} term - Skill term to look up.
  * @param {{ node: object, embedding: number[] }[]} embeddedSkills - Candidate skills.
- * @returns {Promise<{ name: string, uuid: string } | null>} Existing skill when found, otherwise null.
+ * @returns {Promise<{ name: string, uuid: string, assessmentUrls?: string[] } | null>} Existing skill when found, otherwise null.
  */
 async function lookupCanonicalPrereqOrObjective(term, embeddedSkills) {
   if (embeddedSkills.length === 0) return null;
@@ -76,6 +76,9 @@ async function lookupCanonicalPrereqOrObjective(term, embeddedSkills) {
     return {
       name: bestMatch.node.name,
       uuid: bestMatch.node.uuid,
+      ...(bestMatch.node.assessmentUrls != null && {
+        assessmentUrls: bestMatch.node.assessmentUrls,
+      }),
     };
   }
 

@@ -174,6 +174,21 @@ describe("analyzeIngest(req,res)", () => {
     );
   });
 
+  test("canonicalizePrereqsAndObjectives(['term'], [], driver) => existing assessment URLs", async () => {
+    const node = {
+      name: "Canonical skill",
+      uuid: "canonical-skill-uuid",
+      assessmentUrls: ["https://example.com/assessment"],
+    };
+    fetchNodesWithEmbeddings.mockResolvedValueOnce([{ node, embedding: [1] }]);
+    embedText.mockResolvedValueOnce([1]);
+    rankNodesBySimilarity.mockReturnValueOnce([{ node, similarity: 1 }]);
+
+    const result = await canonicalizePrereqsAndObjectives(["term"], [], {});
+
+    expect(result.prerequisites).toEqual([node]);
+  });
+
   test("analyzeIngest(<request with invalid body>,res) => res.status(400).json({ error })", async () => {
     const req = {
       body: {},

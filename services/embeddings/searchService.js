@@ -65,6 +65,7 @@ async function fetchNodesWithEmbeddings(
         RETURN {
           uuid: n.uuid,
           name: n.name,
+          assessmentUrls: n.assessmentUrls,
           type: labels(n)[0]
         } as node,
         n.embedding as embedding

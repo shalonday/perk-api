@@ -50,6 +50,10 @@ describe("embedding search helpers", () => {
       expect.stringContaining("nodeType IN $nodeTypes"),
       { nodeTypes: ["Skill"] },
     );
+    expect(txRun).toHaveBeenCalledWith(
+      expect.stringContaining("assessmentUrls: n.assessmentUrls"),
+      { nodeTypes: ["Skill"] },
+    );
     expect(session.close).toHaveBeenCalled();
   });
 
