@@ -12,6 +12,7 @@ const RateLimit = require("express-rate-limit");
 
 const app = express();
 const ingestService = require("./services/ingest/service");
+const { submitIngest } = require("./services/ingest/submit");
 
 app.use(
   cors({
@@ -46,6 +47,12 @@ app.post("/ingest/analyze", (req, res) =>
 );
 
 app.set("trust proxy", 1);
+
+app.post(
+  "/ingest/submit",
+  RateLimit({ windowMs: 60 * 60 * 1000, max: 10 }),
+  submitIngest,
+);
 
 // Set up rate limiter: maximum of twenty requests per minute
 const limiter = RateLimit({

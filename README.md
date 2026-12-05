@@ -65,6 +65,7 @@ perk-api/
 - `GET /tree` - Retrieve the entire skill/URL knowledge graph
 - `GET /paths/:startNodeId/:targetNodeId` - Find learning paths between two nodes
 - `POST /ingest/analyze` - Analyze an allowed learning URL and canonicalize extracted skills against embedded Neo4j `Skill` nodes
+- `POST /ingest/submit` - Email a user-submitted Cypher proposal for administrator review; this endpoint never executes the query. Requests are limited to 10 per IP per hour.
 
 During ingestion analysis, embedded skills are fetched once and reused to compare all extracted prerequisite and objective terms.
 
@@ -140,6 +141,19 @@ npm run lint:fix       # Auto-fix linting issues
 npm run format         # Format all files with Prettier
 npm run generate-embeddings  # Populate Neo4j node embeddings
 ```
+
+### Ingestion email setup
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and `ADMIN_EMAIL` in the backend environment (see `.env.example`). Keep SMTP credentials on the server, not in the frontend or source control. Port 465 uses TLS immediately; other ports require STARTTLS.
+
+For example, with a personal Gmail account:
+
+1. Enable 2-Step Verification in your Google account and create an app password at https://myaccount.google.com/apppasswords. App passwords may be unavailable for some accounts.
+2. Set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, and `SMTP_USER` and `SMTP_FROM` to your Gmail address.
+3. Set `SMTP_PASSWORD` to the app password and `ADMIN_EMAIL` to the recipient address. Restart the backend after updating its environment.
+4. Submit a reviewed graph and confirm the message arrives. Google may impose sending limits.
+
+Email contains untrusted user-submitted text. An administrator must inspect each proposal before running it; if an existing skill no longer exists, the query makes no changes. New nodes need embeddings generated using the project's embedding workflow before graph visualizations that require embeddings can use them.
 
 ### Code Quality
 
