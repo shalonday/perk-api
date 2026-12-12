@@ -12,6 +12,7 @@ const RateLimit = require("express-rate-limit");
 
 const app = express();
 const ingestService = require("./services/ingest/service");
+const { submitIngest } = require("./services/ingest/submit");
 
 app.use(
   cors({
@@ -41,9 +42,17 @@ app.post("/chatbot/chat", neo4jService.chatbotChat);
 app.post("/chatbot/search", neo4jService.chatbotSearch);
 app.post("/chatbot/material-request", neo4jService.chatbotMaterialRequest);
 
-app.post("/ingest/analyze", ingestService.analyzeIngest);
+app.post("/ingest/analyze", (req, res) =>
+  ingestService.analyzeIngest(req, res, neo4jService.getDriver),
+);
 
 app.set("trust proxy", 1);
+
+app.post(
+  "/ingest/submit",
+  RateLimit({ windowMs: 60 * 60 * 1000, max: 10 }),
+  submitIngest,
+);
 
 // Set up rate limiter: maximum of twenty requests per minute
 const limiter = RateLimit({
