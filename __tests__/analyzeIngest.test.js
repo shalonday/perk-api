@@ -174,6 +174,62 @@ describe("analyzeIngest(req,res)", () => {
     );
   });
 
+  test("logs and removes objective terms that canonicalize to a prerequisite skill", async () => {
+    const req = {
+      body: {
+        url: "https://www.freecodecamp.org/news/sample-article",
+      },
+    };
+    const res = createMockRes();
+    const driver = {};
+    const getDriver = jest.fn().mockResolvedValue(driver);
+    const canonicalSkill = {
+      name: "Shared skill",
+      uuid: "shared-skill-uuid",
+    };
+
+    scrapeContent.mockResolvedValueOnce({
+      title: "Sample article",
+      content: "Some content from the article",
+    });
+    extractPrereqsAndObjectivesFromContent.mockResolvedValueOnce({
+      prerequisites: ["Prerequisite wording"],
+      objectives: ["Objective wording"],
+    });
+    fetchNodesWithEmbeddings.mockResolvedValueOnce([
+      { node: canonicalSkill, embedding: [1] },
+    ]);
+    embedText.mockResolvedValueOnce([1]).mockResolvedValueOnce([1]);
+    rankNodesBySimilarity.mockImplementation((nodes, queryEmbedding, limit) =>
+      nodes
+        .map(({ node, embedding }) => ({
+          node,
+          similarity: embedding.reduce(
+            (sum, value, index) => sum + value * queryEmbedding[index],
+            0,
+          ),
+        }))
+        .sort((a, b) => b.similarity - a.similarity)
+        .slice(0, limit),
+    );
+
+    const log = jest.spyOn(console, "log").mockImplementation(() => {});
+    await analyzeIngest(req, res, getDriver);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(log).toHaveBeenCalledWith(
+      "Duplicate prerequisite/objective skills:",
+      [canonicalSkill],
+    );
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prerequisites: [canonicalSkill],
+        objectives: [],
+      }),
+    );
+    log.mockRestore();
+  });
+
   test("canonicalizePrereqsAndObjectives(['term'], [], driver) => existing assessment URLs", async () => {
     const node = {
       name: "Canonical skill",

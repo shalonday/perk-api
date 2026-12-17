@@ -64,7 +64,7 @@ perk-api/
 
 - `GET /tree` - Retrieve the entire skill/URL knowledge graph
 - `GET /paths/:startNodeId/:targetNodeId` - Find learning paths between two nodes
-- `POST /ingest/analyze` - Analyze an allowed learning URL and canonicalize extracted skills against embedded Neo4j `Skill` nodes
+- `POST /ingest/analyze` - Analyze an allowed learning URL and canonicalize extracted skills against embedded Neo4j `Skill` nodes; logs skills that resolve to both groups and removes them from the objectives
 - `POST /ingest/submit` - Email a user-submitted Cypher proposal for administrator review; this endpoint never executes the query. Requests are limited to 10 per IP per hour.
 
 During ingestion analysis, embedded skills are fetched once and reused to compare all extracted prerequisite and objective terms.
