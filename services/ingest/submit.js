@@ -1,19 +1,33 @@
 // Sends untrusted submission proposals to an administrator for manual review.
 const nodemailer = require("nodemailer");
+const {
+  InvalidSubmissionError,
+  transformSubmissionToCypher,
+} = require("./transformSubmissionToCypher");
 
 /**
  * Emails a Cypher proposal without executing it.
  *
  * @param {import("express").Request} req - Submission request.
  * @param {import("express").Response} res - Express response.
- * @returns {Promise<import("express").Response>} Delivery result.
+ * @param {import("express").NextFunction} next - Express error handler.
+ * @returns {Promise<import("express").Response | void>} Delivery result.
  */
-async function submitIngest(req, res) {
-  const { query } = req.body ?? {};
-  if (typeof query !== "string" || !query.trim() || query.length > 50000) {
-    return res
-      .status(400)
-      .json({ error: "Provide a query of at most 50,000 characters." });
+async function submitIngest(req, res, next) {
+  const { tree, addedBy } = req.body ?? {};
+  console.log("tree: " + tree);
+  let query;
+  try {
+    query = transformSubmissionToCypher(tree, addedBy);
+    console.log("query: " + query);
+  } catch (error) {
+    if (!(error instanceof InvalidSubmissionError)) return next(error);
+    return res.status(400).json({ error: error.message });
+  }
+  if (query.length > 50000) {
+    return res.status(400).json({
+      error: "The generated query must be at most 50,000 characters.",
+    });
   }
 
   const {
