@@ -140,6 +140,41 @@ async function canonicalizePrereqsAndObjectives(
 }
 
 /**
+ * Logs skills shared by both groups and removes them from the objectives.
+ *
+ * @param {{ prerequisites: { name: string, uuid: string | null }[], objectives: { name: string, uuid: string | null }[] }} skillGroups - Canonicalized skill groups.
+ * @returns The skill groups with shared skills removed from objectives.
+ */
+function removeDuplicateObjectiveSkills({ prerequisites, objectives }) {
+  const prerequisiteIds = new Set(
+    prerequisites.map(
+      (skill) =>
+        skill.uuid ?? `candidate-skill:${encodeURIComponent(skill.name)}`,
+    ),
+  );
+  const duplicates = objectives.filter((skill) =>
+    prerequisiteIds.has(
+      skill.uuid ?? `candidate-skill:${encodeURIComponent(skill.name)}`,
+    ),
+  );
+
+  if (duplicates.length > 0) {
+    console.log("Duplicate prerequisite/objective skills:", duplicates);
+  }
+
+  // Removing the objective is my arbitrary choice.
+  return {
+    prerequisites,
+    objectives: objectives.filter(
+      (skill) =>
+        !prerequisiteIds.has(
+          skill.uuid ?? `candidate-skill:${encodeURIComponent(skill.name)}`,
+        ),
+    ),
+  };
+}
+
+/**
  * Validates an ingest URL and returns parsed URL or error response.
  *
  * @param {string} url - The URL to validate.
@@ -223,10 +258,8 @@ async function analyzeIngest(req, res, getDriver) {
     }
     const driver = await getDriver();
 
-    const canonicalized = await canonicalizePrereqsAndObjectives(
-      prerequisites,
-      objectives,
-      driver,
+    const canonicalized = removeDuplicateObjectiveSkills(
+      await canonicalizePrereqsAndObjectives(prerequisites, objectives, driver),
     );
 
     return res.status(200).json({
