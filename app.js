@@ -14,6 +14,9 @@ const { requireSupabaseUser } = require("./services/auth/requireSupabaseUser");
 const app = express();
 const ingestService = require("./services/ingest/service");
 const { submitIngest } = require("./services/ingest/submit");
+const {
+  createAssessmentDraft,
+} = require("./services/ingest/assessmentGeneration");
 
 app.use(
   cors({
@@ -48,6 +51,17 @@ app.post("/ingest/analyze", (req, res) =>
 );
 
 app.set("trust proxy", 1);
+
+app.post(
+  "/ingest/assessment-drafts",
+  requireSupabaseUser,
+  RateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    keyGenerator: (req) => req.authenticatedUser.id,
+  }),
+  createAssessmentDraft,
+);
 
 app.post(
   "/ingest/submit",

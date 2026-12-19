@@ -29,6 +29,35 @@ function getHfClient() {
 }
 
 /**
+ * Sends a structured prompt through the same Hugging Face client as skill extraction.
+ *
+ * @param {string} systemMessage - Instructions for generating an assessment draft.
+ * @param {string} userMessage - JSON-encoded skill and reference context.
+ * @returns {Promise<string>} Raw model response, without interpreting its contents.
+ */
+async function requestAssessmentDraft(systemMessage, userMessage) {
+  if (!process.env.HF_API_KEY) {
+    throw new Error("HF_API_KEY is not configured.");
+  }
+
+  const response = await getHfClient().chatCompletion({
+    model: process.env.HF_MODEL || "openai/gpt-oss-120b",
+    messages: [
+      { role: "system", content: systemMessage },
+      { role: "user", content: userMessage },
+    ],
+    max_tokens: 4096,
+    temperature: 0,
+  });
+
+  const content = response.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error("The model returned an empty response.");
+  }
+  return content;
+}
+
+/**
  * Checks whether the given list of skills is valid (non-empty array of non-empty strings).
  * @param {string[]} items - List of skills.
  * @returns {boolean} True if the list is valid (non-empty array of non-empty strings).
@@ -135,4 +164,5 @@ async function extractPrereqsAndObjectivesFromContent(
 
 module.exports = {
   extractPrereqsAndObjectivesFromContent,
+  requestAssessmentDraft,
 };

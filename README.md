@@ -65,9 +65,18 @@ perk-api/
 - `GET /tree` - Retrieve the entire skill/URL knowledge graph
 - `GET /paths/:startNodeId/:targetNodeId` - Find learning paths between two nodes
 - `POST /ingest/analyze` - Analyze an allowed learning URL and canonicalize extracted skills against embedded Neo4j `Skill` nodes; logs skills that resolve to both groups and removes them from the objectives
+- `POST /ingest/assessment-drafts` - Requires a Supabase bearer token; generates an unpersisted, editor-facing assessment draft using the existing Hugging Face model. Accepts `{ skillName, skillRole: "prerequisite" | "objective", sourceTitle?, sourceContent }` and is limited to 10 requests per user per hour. Returns `{ status: "ready", questions: [...] }` with 1–10 questions and answer keys, or `{ status: "insufficient_context", reason }`. Identification is preferred, enumeration is used for finite sets, and multiple choice is a fallback. The response is not learner-facing and must not be sent to public graph endpoints.
 - `POST /ingest/submit` - Requires a Supabase bearer token and accepts `{ tree: { nodes, links } }`. The API verifies the token with Supabase Auth and derives submitter identity from the verified user. Users with `app_metadata.wbp_admin === true` execute the generated graph query in Neo4j; other authenticated users have it emailed for administrator review. Requests are limited to 10 per IP per hour. Configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
 During ingestion analysis, embedded skills are fetched once and reused to compare all extracted prerequisite and objective terms.
+
+Assessment drafts return `ready` with 1–10 distinct, high-quality questions or `insufficient_context` with a `reason`. The model is told not to pad the assessment to reach a target count. Each ready question has `id`, `type`, `prompt`, `explanation`, and `answerKey`. The editor-facing answer-key shapes are:
+
+- `identification`: `answerKey: { canonicalAnswer, acceptedAnswers }`
+- `enumeration`: `answerKey: { orderMatters, items: [{ canonicalAnswer, acceptedAnswers }] }`
+- `multiple_choice`: `choices: [{ id, text }]` and `answerKey: { correctChoiceId }`
+
+Accepted answer forms include the canonical answer. Enumeration items must not share accepted forms. These drafts are not persisted by this endpoint.
 
 ### Chatbot Endpoints
 
